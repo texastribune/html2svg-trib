@@ -1,0 +1,6 @@
+# Only what Dockerfile needs; keeps the build context tiny.
+*
+!package.json
+!yarn.lock
+!tsconfig.json
+!src/*.ts

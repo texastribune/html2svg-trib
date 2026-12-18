@@ -1,5 +1,42 @@
 # `html2svg`
 
+## Texas Tribune fork
+
+Turns a web graphic into an SVG that can be edited in Illustrator. Shapes are individually selectable and bold text formatting is kept. 
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and open.
+
+### 1. Set up 
+
+```shell
+git clone https://github.com/amahaja25/html2svg-trib.git
+cd html2svg-trib
+docker build -t html2svg-trib .
+```
+
+### 2. Convert graphic 
+
+```shell
+docker run --rm html2svg-trib "url"  > graphic.svg
+```
+
+The SVG is saved as `graphic.svg` in the folder you ran the command from.
+
+Useful options (add `--help` to list all):
+
+### 3. Update 
+
+From the repo folder, get the latest code and rebuild. If you skip the rebuild, you keep using the old version.
+
+```shell
+git pull
+docker build -t html2svg-trib .
+```
+
+---
+
+The rest of this readme is from the original project.
+
 Convert HTML and `<canvas>` to vector (SVG, PDF) or bitmap (PNG, JPEG, WebP) images using Chromium. [Read the blog post](https://fathy.fr/html2svg).
 
 ## Usage
@@ -25,6 +62,7 @@ Options:
   -w, --width <width>    set the viewport width in pixels (default: 1920)
   -h, --height <height>  set the viewport height in pixels (default: 1080)
   -f, --format <format>  set the output format, should one of these values: svg, pdf, png, jpg, webp (default: "svg")
+  --no-cleanup           keep the raw SVG output instead of removing redundant clipping groups
   --help                 display help for command
 
 Commands:
@@ -92,6 +130,8 @@ If you're running Linux, you can use [the Docker build instructions](#docker) to
     ```
 
 ### Docker
+
+> **Texas Tribune fork:** the `Dockerfile` in this repo was replaced with a lightweight build on top of the prebuilt `fathyb/html2svg` image, so the commands below no longer work as written. They're only needed to change Chromium itself (the `src/*.patch` files). For that, restore the original with `git show 761e4e0:Dockerfile > Dockerfile.chromium` and add `-f Dockerfile.chromium` to the `docker build` commands.
 
 We use `docker run` instead of `Dockerfile` for building Chromium to support incremental building.
 

@@ -54,6 +54,10 @@ export async function cli(args: string[]) {
             'set the output format, should one of these values: svg, pdf, png, jpg, webp',
             'svg',
         )
+        .option(
+            '--no-cleanup',
+            'keep the raw SVG output instead of removing redundant clipping groups',
+        )
         .action(async (url, options) => {
             const id = Array.from(randomBytes(16))
                 .map((x) => x.toString(36).padStart(2, '0'))

@@ -1,11 +1,21 @@
 import { app, BrowserWindow } from 'electron'
 
+import {
+    cleanupSVG,
+    preparePatterns,
+    prepareTextStyles,
+    PatternRecord,
+    TextStyleRecord,
+} from './svg-cleanup'
+
 export interface Options {
     full?: boolean
     wait?: number
     width?: number
     height?: number
     format?: 'svg' | 'pdf' | 'png' | 'jpg' | 'webp'
+    /** Simplify SVG output for editing in design tools (default: true) */
+    cleanup?: boolean
 }
 
 app.dock?.hide()
@@ -15,7 +25,14 @@ app.on('window-all-closed', () => {})
 
 export async function html2svg(
     url: string,
-    { full, wait, format, width = 1920, height = 1080 }: Options = {},
+    {
+        full,
+        wait,
+        format,
+        width = 1920,
+        height = 1080,
+        cleanup = true,
+    }: Options = {},
 ) {
     const mode = getMode(format ?? 'svg')
 
@@ -96,6 +113,21 @@ export async function html2svg(
             },
         ])
 
+        // Pattern fills can't survive Skia's SVG back-end; swap them for
+        // placeholder colors now and restore them during cleanup.
+        const patterns: PatternRecord[] =
+            mode === 0 && cleanup
+                ? await page.webContents.executeJavaScriptInIsolatedWorld(1, [
+                      { code: `(${preparePatterns.toString()})()` },
+                  ])
+                : []
+        const textStyles: TextStyleRecord[] =
+            mode === 0 && cleanup
+                ? await page.webContents.executeJavaScriptInIsolatedWorld(1, [
+                      { code: `(${prepareTextStyles.toString()})()` },
+                  ])
+                : []
+
         const buffer: ArrayBuffer = await page.webContents.executeJavaScript(`
             getPageContentsAsSVG(
                 ${full ? 0 : height} * devicePixelRatio,
@@ -104,7 +136,19 @@ export async function html2svg(
             )
         `)
 
-        return Buffer.from(buffer)
+        if (mode !== 0 || !cleanup) {
+            return Buffer.from(buffer)
+        }
+
+        const svg: string = await page.webContents.executeJavaScriptInIsolatedWorld(1, [
+            {
+                code: `(${cleanupSVG.toString()})(${JSON.stringify(
+                    Buffer.from(buffer).toString('utf-8'),
+                )}, ${JSON.stringify(patterns)}, ${JSON.stringify(textStyles)})`,
+            },
+        ])
+
+        return Buffer.from(svg, 'utf-8')
     } finally {
         page.destroy()
     }
